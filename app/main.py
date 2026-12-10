@@ -63,7 +63,7 @@ def scan(payload: ScanRequest):
         response = requests.get(
             target,
             timeout=TIMEOUT,
-            allow_redirects=True,
+            allow_redirects=False,
             stream=True,
             headers={"User-Agent": "REST-API-Security-Assessment/1.0 (authorized passive review)"}
         )
