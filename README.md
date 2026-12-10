@@ -118,6 +118,7 @@ The assessment identified missing or undisclosed security headers and server inf
 - Does not perform authenticated access-control testing.
 - Does not provide complete OWASP API Security Top 10 coverage.
 - Some security headers may not be applicable to every API endpoint.
+- Automatic HTTP redirects are disabled in this MVP.
 
 ## Responsible Use
 
