@@ -97,17 +97,18 @@ def health():
 def scan(payload: ScanRequest):
     target = validate_target(str(payload.url))
     try:
-with requests.get(
-    target,
-    timeout=TIMEOUT,
-    allow_redirects=False,
-    stream=True,
-    headers={"User-Agent": "REST-API-Security-Assessment/1.0 (authorized passive review)"}
-) as response:
-    response.raw.read(MAX_RESPONSE_BYTES, decode_content=True)
-    headers = dict(response.headers)
-    status_code = response.status_code
-    final_url = response.url
+        with requests.get(
+            target,
+            timeout=TIMEOUT,
+            allow_redirects=False,
+            stream=True,
+            headers={"User-Agent": "REST-API-Security-Assessment/1.0 (authorized passive review)"}
+        ) as response:
+            response.raw.read(MAX_RESPONSE_BYTES, decode_content=True)
+            headers = dict(response.headers)
+            status_code = response.status_code
+            final_url = response.url
+
     except requests.RequestException as exc:
         raise HTTPException(status_code=502, detail=f"Could not reach target: {exc.__class__.__name__}")
 
