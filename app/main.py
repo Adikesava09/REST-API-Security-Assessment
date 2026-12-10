@@ -28,18 +28,55 @@ class ScanRequest(BaseModel):
 
 def validate_target(url: str) -> str:
     parsed = urlparse(url)
+
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise HTTPException(status_code=400, detail="Enter a valid http:// or https:// URL.")
+        raise HTTPException(
+            status_code=400,
+            detail="Enter a valid http:// or https:// URL."
+        )
+
+    if parsed.username or parsed.password:
+        raise HTTPException(
+            status_code=400,
+            detail="URLs containing credentials are not allowed."
+        )
+
     host = parsed.hostname.lower()
-    # Prevent requests to localhost/private addresses unless user explicitly uses local lab.
+
+    if host in ("localhost",) or host.endswith(".localhost"):
+        raise HTTPException(
+            status_code=400,
+            detail="Localhost targets are blocked."
+        )
+
     try:
-        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80))
-        ips = {ipaddress.ip_address(info[4][0].split("%")[0]) for info in infos}
-        if any(ip.is_loopback or ip.is_private or ip.is_link_local for ip in ips):
-            if host not in ("localhost", "127.0.0.1") and not host.endswith(".localhost"):
-                raise HTTPException(status_code=400, detail="Private/internal targets are blocked in this MVP.")
+        infos = socket.getaddrinfo(
+            host,
+            parsed.port or (443 if parsed.scheme == "https" else 80),
+            type=socket.SOCK_STREAM
+        )
+
+        if not infos:
+            raise HTTPException(
+                status_code=400,
+                detail="Hostname could not be resolved."
+            )
+
+        for info in infos:
+            ip = ipaddress.ip_address(info[4][0].split("%")[0])
+
+            if not ip.is_global:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Non-public IP addresses are blocked."
+                )
+
     except socket.gaierror:
-        raise HTTPException(status_code=400, detail="Hostname could not be resolved.")
+        raise HTTPException(
+            status_code=400,
+            detail="Hostname could not be resolved."
+        )
+
     return url
 
 def finding(title, severity, detail, recommendation):
