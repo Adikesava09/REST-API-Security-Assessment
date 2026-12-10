@@ -4,6 +4,7 @@ import ipaddress
 import socket
 
 import requests
+from requests.adapters import HTTPAdapter
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
