@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REST API Security Assessment</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#172033;background:#f3f6fb}
+body{margin:0}.wrap{max-width:960px;margin:36px auto;padding:0 18px}
+header,.panel{background:white;border:1px solid #e1e7f0;border-radius:14px;padding:22px;margin-bottom:18px}
+h1{margin:0 0 8px;font-size:27px}p{line-height:1.5;color:#536078}
+.row{display:flex;gap:10px;flex-wrap:wrap}input{flex:1;min-width:230px;padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{padding:13px 20px;border:0;border-radius:8px;background:#155eef;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}.warning{background:#fff7e6;border:1px solid #f4d28b;padding:12px;border-radius:8px;color:#704d00}
+#status{margin:14px 0;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.stat,.finding{border:1px solid #e1e7f0;border-radius:10px;padding:14px;background:#fff}
+.stat strong{display:block;font-size:23px;margin-top:6px}.finding{margin-top:10px}
+.badge{font-size:12px;font-weight:bold;padding:4px 8px;border-radius:20px;background:#edf2f7}
+.Critical,.High{background:#ffe4e6;color:#9f1239}.Medium{background:#ffedd5;color:#9a3412}.Low{background:#fef9c3;color:#854d0e}.Info{background:#dbeafe;color:#1e40af}
+small{color:#64748b}a{color:#155eef}
+</style>
+</head>
+<body><div class="wrap">
+<header>
+<h1>REST API Security Assessment</h1>
+<p>Passive-first checks for APIs you own or are authorized to assess.</p>
+<div class="warning"><b>Authorization required:</b> Only scan your own API or a target for which you have explicit permission. This MVP sends one GET request and does not exploit vulnerabilities.</div>
+</header>
+<section class="panel">
+<h2>Start assessment</h2>
+<div class="row"><input id="url" type="url" placeholder="https://your-authorized-api.example/health"><button id="scan">Start Scan</button></div>
+<div id="status"></div>
+</section>
+<section class="panel" id="results" hidden>
+<h2>Assessment results</h2><p id="meta"></p>
+<div class="grid" id="summary"></div>
+<div id="findings"></div>
+<p><button id="download">Download JSON Report</button></p>
+</section>
+</div>
+<script>
+let lastReport=null;
+const $=id=>document.getElementById(id);
+$("scan").onclick=async()=>{
+ const url=$("url").value.trim();
+ if(!url){$("status").textContent="Enter an API URL first.";return;}
+ $("scan").disabled=true;$("status").textContent="Assessing...";$("results").hidden=true;
+ try{
+  const res=await fetch("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+  const data=await res.json();if(!res.ok)throw new Error(data.detail||"Assessment failed");
+  lastReport=data;$("meta").textContent=`Target: ${data.final_url} | HTTP ${data.status_code} | ${data.checked_at_utc}`;
+  $("summary").innerHTML=Object.entries(data.summary).map(([k,v])=>`<div class="stat">${k}<strong>${v}</strong></div>`).join("");
+  $("findings").innerHTML=data.findings.map(f=>`<div class="finding"><span class="badge ${f.severity}">${f.severity}</span><h3>${f.title}</h3><p>${f.detail}</p><small>Recommendation: ${f.recommendation}</small></div>`).join("");
+  $("results").hidden=false;$("status").textContent=data.note;
+ }catch(e){$("status").textContent="Error: "+e.message;}
+ finally{$("scan").disabled=false;}
+};
+$("download").onclick=()=>{
+ if(!lastReport)return;
+ const blob=new Blob([JSON.stringify(lastReport,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="api-security-assessment.json";a.click();URL.revokeObjectURL(a.href);
+};
+</script></body></html>
