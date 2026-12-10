@@ -44,6 +44,14 @@ It also observes server-related response headers and available HTTP method infor
 - HTTP Requests
 - JSON
 
+## Screenshots
+
+### Dashboard
+![REST API Security Assessment Dashboard](screenshots/dashboard.png)
+
+### Scan Results
+![REST API Security Assessment Results](screenshots/scan-results.png)
+
 ## Installation and Setup
 
 ### 1. Clone the repository
