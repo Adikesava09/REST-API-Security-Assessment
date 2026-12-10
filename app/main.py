@@ -97,19 +97,21 @@ def health():
 def scan(payload: ScanRequest):
     target = validate_target(str(payload.url))
     try:
-        response = requests.get(
-            target,
-            timeout=TIMEOUT,
-            allow_redirects=False,
-            stream=True,
-            headers={"User-Agent": "REST-API-Security-Assessment/1.0 (authorized passive review)"}
-        )
-        # Read only a small amount; this tool does not inspect or store response bodies.
-        response.raw.read(MAX_RESPONSE_BYTES, decode_content=True)
+with requests.get(
+    target,
+    timeout=TIMEOUT,
+    allow_redirects=False,
+    stream=True,
+    headers={"User-Agent": "REST-API-Security-Assessment/1.0 (authorized passive review)"}
+) as response:
+    response.raw.read(MAX_RESPONSE_BYTES, decode_content=True)
+    headers = dict(response.headers)
+    status_code = response.status_code
+    final_url = response.url
     except requests.RequestException as exc:
         raise HTTPException(status_code=502, detail=f"Could not reach target: {exc.__class__.__name__}")
 
-    headers = response.headers
+    
     findings = []
 
     if urlparse(target).scheme != "https":
@@ -182,8 +184,8 @@ def scan(payload: ScanRequest):
               for level in ("Critical", "High", "Medium", "Low", "Info")}
     return {
         "target": target,
-        "final_url": response.url,
-        "status_code": response.status_code,
+        "final_url": final_url,
+        "status_code": status_code,
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "findings": findings,
         "summary": counts,
